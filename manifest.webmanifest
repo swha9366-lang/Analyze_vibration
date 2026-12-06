@@ -1,0 +1,17 @@
+{
+  "name": "Vibration Lab — 카메라 진동 계측",
+  "short_name": "Vibration Lab",
+  "description": "스마트폰 카메라와 가속도계 데이터로 진동을 계측·가시화·평가",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1217",
+  "theme_color": "#0d1217",
+  "lang": "ko",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
