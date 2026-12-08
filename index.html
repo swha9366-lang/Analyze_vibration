@@ -25,7 +25,7 @@ header h1 small{font-weight:400;color:var(--mut);font-size:12px;margin-left:6px}
 #stage video,#stage img,#stage canvas{position:absolute;inset:0;width:100%;height:100%}
 #snap{display:none}
 #stageMsg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#cfd8e3;padding:20px;font-size:14px;pointer-events:none}
-#tapHint{position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;display:none}
+#tapHint{pointer-events:none;position:absolute;left:8px;top:8px;background:#000a;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px;display:none}
 .legend{display:flex;align-items:center;gap:8px;margin:8px auto 0;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;max-width:100%}
 .legend canvas{flex:1;height:12px;border-radius:3px;min-width:60px}
 .legend b{color:var(--ink);font-weight:600;white-space:nowrap}
@@ -84,6 +84,7 @@ canvas.chart.risk{height:300px}
   <h1>Vibration Lab <small>카메라 진동 계측 · 가시화 · 평가</small></h1>
   <div class="chips">
     <span class="chip" id="chipNet" style="display:none">오프라인 사용 가능</span>
+    <span class="chip" id="chipCam" style="display:none"></span>
     <span class="chip" id="chipState">대기</span>
     <span class="chip" id="chipFps">fps –</span>
     <span class="chip" id="chipNyq">측정 가능 ≤ – Hz</span>
@@ -107,10 +108,19 @@ canvas.chart.risk{height:300px}
       <label class="btn" style="display:inline-flex;align-items:center;color:var(--ink)">영상 열기<input id="fileVideo" type="file" accept="video/*" hidden></label>
       <button id="btnDemo">데모1(외팔보)</button>
       <button id="btnDemo2">데모2(배관 진동)</button>
+      <button id="btnDemo3">데모3(배관 + 카메라 흔들림)</button>
       <button id="btnRef" disabled>기준 재설정</button>
       <button id="btnRec" class="rec" disabled>● 측정 시작</button>
       <button id="btnLive" style="display:none">라이브로 돌아가기</button>
     </div>
+    <div class="row" style="margin-top:10px">
+      <label class="col">카메라 흔들림 제거<select id="selStab">
+        <option value="off" selected>끔 (삼각대에 단단히 고정)</option>
+        <option value="auto">자동 (화면 절반 이상이 정지 배경)</option>
+        <option value="region">고정 기준 영역 사용 (가장 확실)</option></select></label>
+      <button id="btnStabReg">고정 기준 영역 지정</button>
+    </div>
+    <p class="note" id="stabInfo" style="margin-top:2px">움직이지 않는 부분(벽·기둥·지지대)이 함께 움직였다면 카메라가 흔들린 것으로 보고 모든 칸에서 뺍니다. <b>주의:</b> 자동은 대상이 화면을 가득 채우면 실제 진동까지 지워 값이 작게 나옵니다. 그럴 때는 고정 기준 영역을 직접 지정하세요.</p>
     <div class="readout">
       <div class="ro"><span>선택점 순간 변위</span><b id="roD">–</b></div>
       <div class="ro"><span>선택점 진폭(p-p)</span><b id="roPP">–</b></div>
@@ -165,8 +175,7 @@ canvas.chart.risk{height:300px}
           <label class="col">화살표 배율<input id="rngArrow" type="range" min="0.25" max="4" step="0.25" value="1"></label>
         </div>
         <div class="row">
-          <label><input type="checkbox" id="chkStab"> 손떨림 보정(화면 전체 공통 움직임 제거)</label>
-          <label><input type="checkbox" id="chkArrow" checked> 화살표</label>
+                    <label><input type="checkbox" id="chkArrow" checked> 화살표</label>
           <label><input type="checkbox" id="chkGrid"> 격자선</label>
         </div>
         <div class="row"><button id="btnRoi">관심영역(ROI) 지정</button><button id="btnRoiAll">전체 화면</button></div>
@@ -294,7 +303,7 @@ canvas.chart.risk{height:300px}
         <p><b>④ 샘플링 한계.</b> 초당 프레임 수가 곧 샘플링 주파수입니다. 30fps는 15Hz, 60fps는 30Hz, 240fps 슬로모션은 120Hz까지만 유효합니다. 그보다 빠른 진동은 낮은 주파수로 잘못 보입니다(스트로보 효과 = 에일리어싱).</p>
       </div>
       <div class="card"><h3>정확하게 재는 요령</h3>
-        <p>• 스마트폰은 <b>삼각대나 고정 구조물</b>에 고정하세요. 폰이 떨리면 그 떨림이 그대로 측정값이 됩니다. 불가피하면 손떨림 보정을 켜되, 이때는 화면의 절반 이상이 정지 배경이어야 합니다.<br>
+        <p>• 스마트폰은 <b>삼각대나 고정 구조물</b>에 고정하는 것이 가장 좋습니다. 그래도 남는 흔들림은 <b>카메라 흔들림 제거</b>가 빼 줍니다. 화면 안에 움직이지 않는 구조물(벽·기둥·지지대)이 함께 보이도록 찍고, 대상이 화면을 가득 채우면 "고정 기준 영역"을 직접 지정하세요. 결과는 그 기준에 대한 상대 진동입니다.<br>
         • 진동 방향이 화면과 <b>평행</b>하도록 정면에서 찍으세요. 카메라 쪽으로 다가오는 방향(면외) 성분은 잴 수 없습니다.<br>
         • 대상을 화면에 크게 담을수록 분해능이 좋아집니다. 분해능 ≈ 0.05 × (mm/px).<br>
         • 조명 깜빡임(형광등·LED)과 자동 노출 변화는 오차 원인입니다. 밝은 곳에서 찍으세요.<br>
@@ -410,6 +419,32 @@ VL.Tracker=class{
   }
 };
 
+/* ---- 카메라 흔들림 제거 ----
+   원리: 움직이지 않는 배경(벽·기둥·지지대)의 칸들이 '함께' 움직였다면 그것은 카메라가 움직인 것이다.
+   배경 칸들의 변위에 강체 운동 모델(평행이동 + 회전 + 확대)을 맞춘 뒤, 모든 칸에서 그만큼을 뺀다.
+   기계 비유: 진동하는 바닥 위에 놓인 변위계 → 기준점(정반)의 움직임을 재서 측정값에서 빼는 '상대 변위' 측정 */
+VL.cellCenters=function(g){const n=g.cols*g.rows,cx=new Float32Array(n),cy=new Float32Array(n),x0=g.roi.x0*g.pw,y0=g.roi.y0*g.ph,cw=(g.roi.x1-g.roi.x0)*g.pw/g.cols,ch=(g.roi.y1-g.roi.y0)*g.ph/g.rows;
+  for(let i=0;i<n;i++){cx[i]=x0+(i%g.cols+0.5)*cw;cy[i]=y0+(Math.floor(i/g.cols)+0.5)*ch;}return {cx,cy};};
+/* 기준으로 쓸 칸: 자동 = 추적 가능한 모든 칸, 영역 = 사용자가 지정한 고정 영역 안의 칸 */
+VL.stabMask=function(g,mode,reg,cc){const n=g.cols*g.rows,m=new Uint8Array(n);let c=0;
+  for(let i=0;i<n;i++){if(!g.valid[i])continue;if(mode==='region'){if(!reg)continue;const u=cc.cx[i]/g.pw,v=cc.cy[i]/g.ph;if(u<reg.x0||u>reg.x1||v<reg.y0||v>reg.y1)continue;}m[i]=1;c++;}
+  m.count=c;return m;};
+/* 한 프레임의 카메라 운동 추정. d[off+2i], d[off+2i+1] = 칸 i의 변위. 결과 o: tx,ty(평행이동), a(확대-1), b(회전각 rad), px,py(중심), inl(모델에 맞는 칸의 비율) */
+VL.camMotion=function(d,off,mask,cc,o,span){
+  const ix=[],dx=[],dy=[];for(let i=0;i<mask.length;i++){if(!mask[i])continue;const u=d[off+2*i],v=d[off+2*i+1];if(u===u&&v===v){ix.push(i);dx.push(u);dy.push(v);}}
+  const m=ix.length;o.tx=0;o.ty=0;o.a=0;o.b=0;o.px=0;o.py=0;o.inl=0;o.sim=false;if(!m)return o;
+  let px=0,py=0;for(const i of ix){px+=cc.cx[i];py+=cc.cy[i];}px/=m;py/=m;o.px=px;o.py=py;
+  let tx=VL.median(dx),ty=VL.median(dy),a=0,b=0;const r=new Float64Array(m),w=new Float64Array(m);
+  const resid=()=>{for(let k=0;k<m;k++){const X=cc.cx[ix[k]]-px,Y=cc.cy[ix[k]]-py;r[k]=Math.hypot(dx[k]-(tx+a*X-b*Y),dy[k]-(ty+b*X+a*Y));}};
+  for(let it=0;it<5&&m>=3;it++){resid();const sc=1.4826*VL.median(r)+0.03;let sw=0,xw=0,yw=0,um=0,vm=0;       /* 강건 추정: 모델에서 벗어난 칸(진동하는 대상)은 가중치 0 */
+    for(let k=0;k<m;k++){const q=r[k]/(4.685*sc);w[k]=q<1?(1-q*q)*(1-q*q):0;sw+=w[k];xw+=w[k]*(cc.cx[ix[k]]-px);yw+=w[k]*(cc.cy[ix[k]]-py);um+=w[k]*dx[k];vm+=w[k]*dy[k];}
+    if(sw<1e-9)break;xw/=sw;yw/=sw;um/=sw;vm/=sw;let sp=0,sa=0,sb=0;
+    for(let k=0;k<m;k++){const X=cc.cx[ix[k]]-px-xw,Y=cc.cy[ix[k]]-py-yw,U=dx[k]-um,V=dy[k]-vm;sp+=w[k]*(X*X+Y*Y);sa+=w[k]*(X*U+Y*V);sb+=w[k]*(X*V-Y*U);}
+    o.sim=m>=12&&Math.sqrt(sp/sw)>0.15*span;                     /* 기준 칸이 넓게 퍼져 있을 때만 회전·확대까지 추정(좁으면 잡음이 증폭됨) */
+    if(o.sim){a=sa/sp;b=sb/sp;}else{a=0;b=0;}tx=um-a*xw+b*yw;ty=vm-b*xw-a*yw;}
+  resid();let c=0;for(let k=0;k<m;k++)if(r[k]<0.3)c++;o.tx=tx;o.ty=ty;o.a=a;o.b=b;o.inl=c/m;return o;};
+VL.camApply=function(d,off,n,cc,o){for(let i=0;i<n;i++){const X=cc.cx[i]-o.px,Y=cc.cy[i]-o.py;d[off+2*i]-=o.tx+o.a*X-o.b*Y;d[off+2*i+1]-=o.ty+o.b*X+o.a*Y;}};
+
 VL.median=function(a){if(!a.length)return 0;const b=Float64Array.from(a).sort(),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2;};
 
 /* 추세 제거 + 양 끝 10% 테이퍼(끝단 불연속으로 생기는 가짜 주파수 억제) */
@@ -468,16 +503,22 @@ VL.analyze=function(rec,opt){
   const T=rec.t[N-1]-rec.t[0];if(!(T>0))return null;
   const F=Float32Array.from(rec.frames),fs=(N-1)/T;
   for(let j=0;j<st;j++){let last=0;for(let k=0;k<N;k++){const v=F[k*st+j];if(v===v)last=v;else F[k*st+j]=last;}}
-  if(opt.stab){const ax=[],ay=[];                              /* 손떨림 보정: 프레임마다 전체 중앙값을 뺀다 */
-    for(let k=0;k<N;k++){ax.length=0;ay.length=0;for(let i=0;i<n;i++)if(rec.valid[i]){ax.push(F[k*st+2*i]);ay.push(F[k*st+2*i+1]);}
-      const mx=VL.median(ax),my=VL.median(ay);for(let i=0;i<n;i++){F[k*st+2*i]-=mx;F[k*st+2*i+1]-=my;}}}
+  const mode=opt.stab===true?'auto':(opt.stab||'off');let cam=null;
+  let hint=null;if(mode==='off'){const cc=VL.cellCenters(rec),mask=VL.stabMask(rec,'auto',null,cc),o={},span=Math.max(rec.pw,rec.ph);let ax=1e30,bx=-1e30,ay=1e30,by=-1e30,inl=0;
+    if(mask.count>=6){for(let k=0;k<N;k++){VL.camMotion(F,k*st,mask,cc,o,span);if(o.tx<ax)ax=o.tx;if(o.tx>bx)bx=o.tx;if(o.ty<ay)ay=o.ty;if(o.ty>by)by=o.ty;inl+=o.inl/N;}hint={ppPx:Math.hypot(bx-ax,by-ay),inl};}}
+  if(mode==='auto'||mode==='region'){const cc=VL.cellCenters(rec),mask=VL.stabMask(rec,mode,rec.stabRoi,cc),o={},span=Math.max(rec.pw,rec.ph);
+    cam={mode,nRef:mask.count,tx:new Float32Array(N),ty:new Float32Array(N),rot:new Float32Array(N),inl:0,sim:false};
+    if(mask.count)for(let k=0;k<N;k++){VL.camMotion(F,k*st,mask,cc,o,span);VL.camApply(F,k*st,n,cc,o);cam.tx[k]=o.tx;cam.ty[k]=o.ty;cam.rot[k]=o.b;cam.inl+=o.inl/N;if(o.sim)cam.sim=true;}}
   const J=new Int32Array(N),W=new Float32Array(N);let j=0,dsum=0,d2=0;   /* 불균일한 프레임 시각 → 등간격으로 보간 */
   for(let k=0;k<N;k++){const tu=rec.t[0]+k/fs;while(j<N-2&&rec.t[j+1]<tu)j++;
     const dt=rec.t[j+1]-rec.t[j];J[k]=j;W[k]=dt>0?Math.min(1,Math.max(0,(tu-rec.t[j])/dt)):0;}
   for(let k=1;k<N;k++){const dt=rec.t[k]-rec.t[k-1];dsum+=dt;d2+=dt*dt;}
   const dm=dsum/(N-1),jitter=Math.sqrt(Math.max(0,d2/(N-1)-dm*dm))/dm;
   const s=rec.mmPerW?rec.mmPerW/rec.pw:1,fH=opt.fHigh>0?Math.min(opt.fHigh,fs/2):fs/2,fL=Math.max(0,Math.min(opt.fLow||0,fH*0.9));
-  const R={N,fs,T,jitter,cal:!!rec.mmPerW,s,fLow:fL,fHigh:fH,X:new Array(n),Y:new Array(n),xd:new Array(n),yd:new Array(n),iMaxV:-1,iMaxD:-1};
+  if(cam){const pp=a=>{let lo=1e30,hi=-1e30;for(const v of a){if(v<lo)lo=v;if(v>hi)hi=v;}return hi-lo;};
+    cam.pp=s*Math.hypot(pp(cam.tx),pp(cam.ty));cam.rotPP=pp(cam.rot)*180/Math.PI;}
+  if(hint)hint.pp=hint.ppPx*s;
+  const R={N,fs,T,jitter,cam,camHint:hint,cal:!!rec.mmPerW,s,fLow:fL,fHigh:fH,X:new Array(n),Y:new Array(n),xd:new Array(n),yd:new Array(n),iMaxV:-1,iMaxD:-1};
   for(const q of['dpp','drms','vrms','vrx','vry','vpk','apk','arms','freq','ang','ell'])R[q]=new Float32Array(n).fill(NaN);
   let mv=-1,md=-1;
   for(let i=0;i<n;i++){if(!rec.valid[i])continue;
@@ -531,13 +572,13 @@ VL.synthFrame=function(tex,tw,w,h,t,p,out){
     const top=tex[q]+(tex[q+1]-tex[q])*tx,bot=tex[q+tw]+(tex[q+tw+1]-tex[q+tw])*tx;out[y*w+x]=top+(bot-top)*ty;}
 };
 /* 합성 데모2: 두 지지대 사이 배관(1차 4.2Hz + 2차 13Hz, 수직) + 소구경 분기관(9.5Hz, 수평). 배경·지지대는 정지 */
-VL.synthPipe=function(texB,texP,tw,w,h,t,out){
+VL.synthPipe=function(texB,texP,tw,w,h,t,out,cam){const ctx=cam?cam.tx:0,cty=cam?cam.ty:0;   /* cam: 카메라가 움직인 양(화면 전체가 함께 이동) */
   const K=w/480,yc=150*K,R=22*K,xs=60*K,Ls=360*K,xb=312*K,bw=7*K,yTop=40*K,vH=22*K,vW=15*K,yb=yc-R,TP=2*Math.PI;
   const s1=0.9*K*Math.sin(TP*4.2*t),s2=0.25*K*Math.sin(TP*13*t+0.7),s3=1.4*K*Math.sin(TP*9.5*t);
   const xib=(xb-xs)/Ls,uyb=s1*Math.sin(Math.PI*xib)+s2*Math.sin(TP*xib),cl=v=>v<0?0:v>1?1:v;
   const smp=(tex,x,y)=>{const sx=2*x+16,sy=2*y+16,fx=Math.floor(sx),fy=Math.floor(sy),tx=sx-fx,ty=sy-fy,q=fy*tw+fx;
     const a=tex[q]+(tex[q+1]-tex[q])*tx,b=tex[q+tw]+(tex[q+tw+1]-tex[q+tw])*tx;return a+(b-a)*ty;};
-  for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+  for(let yo=0;yo<h;yo++)for(let xo=0;xo<w;xo++){const x=xo-ctx,y=yo-cty;
     let v=0.42*smp(texB,x,y)+18;                                              /* 정지 배경(벽) */
     if(y>yc+R-2){const sa=Math.max(cl(10*K-Math.abs(x-xs)+0.5),cl(10*K-Math.abs(x-xs-Ls)+0.5));v=v*(1-sa)+(0.25*smp(texB,x,y)+8)*sa;}  /* 지지대 */
     const xi=(x-xs)/Ls,py=y-(s1*Math.sin(Math.PI*xi)+s2*Math.sin(TP*xi)),rr=(py-yc)/R,pa=cl((1-Math.abs(rr))*R+0.5);   /* 주배관: 보의 모드형상 */
@@ -545,7 +586,7 @@ VL.synthPipe=function(texB,texP,tw,w,h,t,out){
     const hh=cl((yb-y)/(yb-yTop)),qx=x-s3*hh*hh,qy=y-uyb,dxb=Math.abs(qx-xb);                    /* 분기관: 외팔보처럼 위로 갈수록 크게 */
     const va=cl(vW-dxb+0.5)*cl(qy-yTop+0.5)*cl(yTop+vH-qy+0.5),sa2=cl(bw-dxb+0.5)*cl(qy-yTop-vH+1)*cl(yb+3-qy);
     const ba=Math.max(va,sa2);if(ba>0)v=v*(1-ba)+(smp(texP,qx+40,qy+30)*(va>sa2?0.7:0.95)+(va>sa2?10:28))*ba;
-    out[y*w+x]=v;}
+    out[yo*w+xo]=v;}
 };
 if(typeof module!=='undefined')module.exports=VL;
 </script>
@@ -583,7 +624,7 @@ function buildTracker(){
   const rw=(S.roi.x1-S.roi.x0)*S.pw,rh=(S.roi.y1-S.roi.y0)*S.ph;
   while(cols>4&&rw/cols<8)cols--;
   S.cols=cols;S.rows=Math.max(2,Math.round(cols*rh/rw));
-  S.trk=new VL.Tracker(S.pw,S.ph,S.cols,S.rows,S.roi);S.cur=new Float32Array(2*S.cols*S.rows);S.needRef=true;S.ring=[];S.sel=-1;S.liveMax=0.2;
+  S.cc=null;S.trk=new VL.Tracker(S.pw,S.ph,S.cols,S.rows,S.roi);S.cur=new Float32Array(2*S.cols*S.rows);S.needRef=true;S.ring=[];S.sel=-1;S.liveMax=0.2;
 }
 function grabFrom(source){pctx.drawImage(source,0,0,S.pw,S.ph);const im=pctx.getImageData(0,0,S.pw,S.ph);
   VL.gray(im.data,S.pw*S.ph,S.gray);VL.blur(S.gray,S.pw,S.ph,S.tmp,S.g2);}
@@ -597,7 +638,14 @@ function step(t){
   for(let i=0;i<2*n;i++)if(d[i]!==d[i])d[i]=0;
   const ax=[],ay=[];for(let i=0;i<n;i++)if(v[i]){ax.push(d[2*i]);ay.push(d[2*i+1]);}
   const mx=VL.median(ax),my=VL.median(ay);
-  if($('chkStab').checked)for(let i=0;i<n;i++){d[2*i]-=mx;d[2*i+1]-=my;}
+  const sm=$('selStab').value;S.camNow=null;
+  (S.medH||(S.medH=[])).push(mx,my);if(S.medH.length>120)S.medH.splice(0,2);
+  if(S.frameNo%10===0&&S.src==='camera'){let a=1e9,b=-1e9,c2=1e9,e=-1e9;for(let k=0;k<S.medH.length;k+=2){const x=S.medH[k],y=S.medH[k+1];if(x<a)a=x;if(x>b)b=x;if(y<c2)c2=y;if(y>e)e=y;}
+    const pp=Math.hypot(b-a,e-c2),ch=$('chipCam');ch.style.display='';
+    if(sm==='off'){ch.textContent=pp>0.4?`화면 전체 움직임 ${pp.toFixed(1)} px — 흔들림 제거 권장`:'카메라 안정';ch.classList.toggle('on',pp>0.4);}
+    else{ch.textContent=`흔들림 제거 중 (${sm==='region'?'고정 기준':'자동'}, ${pp.toFixed(1)} px)`;ch.classList.remove('on');}}
+  if(sm!=='off'){const g=grid();g.pw=S.pw;g.ph=S.ph;if(!S.cc||S.cc.cx.length!==n)S.cc=VL.cellCenters(g);       /* 카메라 흔들림 제거(화면 표시용). 기록에는 원본을 저장하고 분석 때 다시 계산 */
+    const mask=VL.stabMask(g,sm,S.stabRoi,S.cc);if(mask.count){S.camNow=VL.camMotion(d,0,mask,S.cc,S.camO||(S.camO={}),Math.max(S.pw,S.ph));VL.camApply(d,0,n,S.cc,S.camNow);}}
   S.ring.push({t,d});if(S.ring.length>RING)S.ring.shift();
   if(!S.recording&&S.src==='camera'){                 /* 미리보기 중 카메라를 옮기면 기준 화면을 자동 갱신 */
     S.still=Math.hypot(mx,my)>2.5?(S.still||0)+1:0;
@@ -670,16 +718,16 @@ async function analyzeFile(){
 }
 async function runDemo(kind){
   stopSource();S.cancel=false;const run=S.src='demo'+Date.now();S.view='live';S.roi={x0:0,y0:0,x1:1,y1:1};showSnap(true);$('stageMsg').style.display='none';
-  const pipe=kind===2,w=pipe?480:320,h=pipe?270:180,tw=2*w+40,th=2*h+40,tex=VL.makeTexture(tw,th,7),texP=pipe?VL.makeTexture(tw,th,21):null,p={f:7.5,A:1.6,dir:Math.PI/3},fs=60,nF=pipe?360:300;
-  if(pipe&&+$('inpCols').value<20)$('inpCols').value=24;
+  const pipe=kind>=2,shake=kind===3,w=pipe?480:320,h=pipe?270:180,tw=2*w+40,th=2*h+40,tex=VL.makeTexture(tw,th,7),texP=pipe?VL.makeTexture(tw,th,21):null,p={f:7.5,A:1.6,dir:Math.PI/3},fs=60,nF=pipe?360:300;
+  if(pipe&&+$('inpCols').value<20)$('inpCols').value=24;if(shake&&$('selStab').value==='off')$('selStab').value='auto';
   setupProc(w,h,w);S.mmPerW=pipe?1500:160;updScaleChip();S.recT=[];S.recF=[];S.recording=true;uiState();
   const c=document.createElement('canvas');c.width=w;c.height=h;const cx=c.getContext('2d'),im=cx.createImageData(w,h);
-  for(let k=0;k<nF&&!S.cancel;k++){pipe?VL.synthPipe(tex,texP,tw,w,h,k/fs,S.gray):VL.synthFrame(tex,tw,w,h,k/fs,p,S.gray);VL.blur(S.gray,w,h,S.tmp,S.g2);
+  for(let k=0;k<nF&&!S.cancel;k++){pipe?VL.synthPipe(tex,texP,tw,w,h,k/fs,S.gray,shake?{tx:2.2*Math.sin(2*Math.PI*2.3*k/fs)+0.8*Math.sin(2*Math.PI*6.1*k/fs+1),ty:1.6*Math.sin(2*Math.PI*3.1*k/fs+0.5)}:null):VL.synthFrame(tex,tw,w,h,k/fs,p,S.gray);VL.blur(S.gray,w,h,S.tmp,S.g2);
     if(k%4===0||k===nF-1){for(let i=0;i<w*h;i++){const v=S.gray[i];im.data[4*i]=im.data[4*i+1]=im.data[4*i+2]=v;im.data[4*i+3]=255;}
       cx.putImageData(im,0,0);snap.src=c.toDataURL('image/jpeg',0.85);await new Promise(r=>requestAnimationFrame(r));}
     if(S.src!==run)return;step(k/fs);$('prog').value=(k+1)/nF;}
-  if(S.src!==run)return;S.src='demo';S.recording=false;$('inpName').value=pipe?'합성 데모2 배관 진동(실측 아님)':'합성 데모1 외팔보(실측 아님)';
-  finishRec('demo',{snapshot:c.toDataURL('image/jpeg',0.85),truth:pipe?'주배관 1차 4.2 Hz·2차 13 Hz(수직, 중앙 진폭 p-p 약 5.6 mm) / 분기관 9.5 Hz(수평, 밸브부 p-p 약 7 mm)':'7.5 Hz · 방향 60° · 오른쪽 끝 진폭 p-p 1.6 mm'});
+  if(S.src!==run)return;S.src='demo';S.recording=false;$('inpName').value=shake?'합성 데모3 배관 진동 + 카메라 흔들림(실측 아님)':pipe?'합성 데모2 배관 진동(실측 아님)':'합성 데모1 외팔보(실측 아님)';
+  finishRec('demo',{snapshot:c.toDataURL('image/jpeg',0.85),truth:(shake?'카메라 흔들림 2.3·3.1·6.1 Hz, 최대 약 ±3 px(약 ±9 mm)를 넣음. 흔들림 제거를 끄면 화면 전체가 흔들린 것으로 나옴 / ':'')+(pipe?'주배관 1차 4.2 Hz·2차 13 Hz(수직, 중앙 진폭 p-p 약 5.6 mm) / 분기관 9.5 Hz(수평, 밸브부 p-p 약 7 mm)':'7.5 Hz · 방향 60° · 오른쪽 끝 진폭 p-p 1.6 mm')});
 }
 
 /* ---------- [5] 측정 시작·종료와 분석 실행 ---------- */
@@ -700,11 +748,11 @@ function finishRec(source,extra){
   const N=S.recT.length,st=2*S.cols*S.rows,F=new Float32Array(N*st);for(let k=0;k<N;k++)F.set(S.recF[k],k*st);
   S.rec=Object.assign({app:'VibrationLab',ver:1,name:$('inpName').value||'',created:new Date().toISOString(),source,vw:S.vw,vh:S.vh,pw:S.pw,ph:S.ph,
     cols:S.cols,rows:S.rows,roi:Object.assign({},S.roi),valid:S.trk.valid.slice(),t:Float64Array.from(S.recT),frames:F,mmPerW:S.mmPerW,
-    stab:$('chkStab').checked,snapshot:extra.snapshot||snapshotOfVideo()},extra);
+    stab:$('selStab').value==='off'?false:$('selStab').value,stabRoi:S.stabRoi?Object.assign({},S.stabRoi):null,snapshot:extra.snapshot||snapshotOfVideo()},extra);
   S.recT=[];S.recF=[];enterReview(true);
 }
 function runAnalysis(){
-  if(!S.rec)return;const o={stab:!!S.rec.stab,fLow:+$('inpFL').value||0,fHigh:+$('inpFH').value||0};
+  if(!S.rec)return;const o={stab:S.rec.stab,fLow:+$('inpFL').value||0,fHigh:+$('inpFH').value||0};
   S.res=VL.analyze(S.rec,o);
   if(!S.res){toast('분석할 데이터가 부족합니다.');return;}
   const R=S.res;$('rngT').max=R.N-1;S.k=Math.min(S.k,R.N-1);
@@ -712,14 +760,19 @@ function runAnalysis(){
   setChip('chipFps','fps '+R.fs.toFixed(1));setChip('chipNyq','측정 가능 ≤ '+(R.fs/2).toFixed(1)+' Hz');
   $('anaInfo').innerHTML=`기록 ${R.T.toFixed(2)} s · ${R.N} 프레임 · 샘플링 ${R.fs.toFixed(1)} Hz · 분석 대역 ${fmt(R.fLow)}~${fmt(R.fHigh)} Hz`+
     (R.jitter>0.15?` · <span class="warn">프레임 간격 불균일 ${(R.jitter*100).toFixed(0)}% (정밀도 저하)</span>`:'')+
-    (R.cal?'':' · <span class="warn">스케일 미보정: 단위 px</span>');
+    (R.cal?'':' · <span class="warn">스케일 미보정: 단위 px</span>')+camInfo(R);
   updSummary();updCharts();renderReview();
 }
+function camInfo(R){const c=R.cam,u=units(R.cal);
+  if(!c)return ' · 카메라 흔들림 제거: 끔'+(R.camHint&&R.camHint.ppPx>0.3&&R.camHint.inl>0.5?` · <span class="warn">화면 대부분이 함께 움직였습니다(p-p ${fmt(R.camHint.pp)} ${u.d}). 카메라가 흔들렸다면 영상 아래에서 흔들림 제거를 켜세요</span>`:'');
+  if(!c.nRef)return ' · <span class="warn">카메라 흔들림 제거 실패: 고정 기준 영역에 추적 가능한 칸이 없음</span>';
+  return ` · 카메라 흔들림 제거: ${c.mode==='region'?'고정 기준 영역':'자동'} (기준 칸 ${c.nRef}개${c.sim?', 회전·확대 포함':', 평행이동만'}), 제거한 흔들림 p-p ${fmt(c.pp)} ${u.d}${c.sim?', 회전 '+fmt(c.rotPP,2)+'°':''}`+
+    (c.mode==='auto'?(c.inl<0.5?' · <span class="warn">정지 배경이 절반 미만으로 보입니다. 고정 기준 영역을 지정하세요</span>':' · 대상이 화면을 가득 채웠다면 실제 진동도 함께 제거되었을 수 있습니다'):'')+(c.mode==='region'&&c.nRef<4?' · <span class="warn">기준 칸이 적어 정밀도가 낮습니다</span>':'');}
 function enterReview(isNew){
   S.view='review';S.playing=false;$('btnPlay').textContent='▶ 진동형상 재생';
   if(S.rec.snapshot)snap.src=S.rec.snapshot;showSnap(!(S.src==='file'&&S.fileOK));
   stage.style.setProperty('--ar',S.rec.vw/S.rec.vh);stage.style.aspectRatio=S.rec.vw+'/'+S.rec.vh;fitOverlay();
-  $('stageMsg').style.display='none';$('chkStab').checked=!!S.rec.stab;if(isNew)S.sel=-1;
+  $('stageMsg').style.display='none';$('selStab').value=S.rec.stab===true?'auto':(S.rec.stab||'off');if(S.rec.stabRoi)S.stabRoi=S.rec.stabRoi;if(isNew)S.sel=-1;
   uiState();updScaleChip();runAnalysis();if(isNew)showTab('tAna');
 }
 function backToLive(){if(S.src!=='camera'||!S.stream)return;S.view='live';showSnap(false);S.needRef=true;
@@ -762,6 +815,9 @@ function drawField(c,W,H,g,o){
   return {cw,ch};
 }
 function drawMarks(c,W,H){
+  const sr=$('selStab').value==='region'?(S.view==='review'&&S.rec&&S.rec.stabRoi?S.rec.stabRoi:S.stabRoi):null;
+  if(sr){c.save();c.strokeStyle='#22d3ee';c.lineWidth=Math.max(2,W/500);c.setLineDash([10,6]);c.strokeRect(sr.x0*W,sr.y0*H,(sr.x1-sr.x0)*W,(sr.y1-sr.y0)*H);c.setLineDash([]);
+    c.font=`${Math.max(12,W/60)}px system-ui,sans-serif`;c.fillStyle='#000a';const tw=c.measureText('고정 기준').width+10,fh=Math.max(12,W/60)+8;c.fillRect(sr.x0*W,sr.y0*H,tw,fh);c.fillStyle='#22d3ee';c.textBaseline='top';c.textAlign='left';c.fillText('고정 기준',sr.x0*W+5,sr.y0*H+4);c.restore();}
   const pts=S.taps.slice();if(S.calLine&&!S.tapMode){pts.push(...S.calLine);}
   if(pts.length){c.strokeStyle='#ffe600';c.fillStyle='#ffe600';c.lineWidth=2;
     if(pts.length>=2&&(S.tapMode==='cal'||!S.tapMode)){c.beginPath();c.moveTo(pts[0].x*W,pts[0].y*H);c.lineTo(pts[1].x*W,pts[1].y*H);c.stroke();}
@@ -1071,7 +1127,7 @@ function buildReport(){
   if(cam){const R=S.res,g=S.rec,i=$('rpPt').value==='sel'&&S.sel>=0&&R.xd[S.sel]?S.sel:R.iMaxV,nV=g.valid.reduce((a,b)=>a+b,0);
     const img=contourCanvas(1000,'vrms').toDataURL('image/jpeg',0.85),img2=contourCanvas(1000,'dpp').toDataURL('image/jpeg',0.85),keep=$('selSig').value,cw=mk(900,300),cs=mk(900,300),cv=mk(900,300),cv2=mk(900,300);
     $('selSig').value='d';drawCharts(i,cw,cs,null,palette(true),1.5);$('selSig').value='v';drawCharts(i,cv,cv2,null,palette(true),1.5);$('selSig').value=keep;
-    h+=H('카메라 측정 조건')+`<table>${tr('입력',{camera:'스마트폰 카메라 실시간',file:'촬영 영상 파일 ('+esc(S.fileName||'')+')',demo:'합성 데모',loaded:'저장 데이터'}[g.source]||g.source)}${tr('영상 / 처리 해상도',`${g.vw}×${g.vh} / ${g.pw}×${g.ph} px`)}${tr('기록 길이 · 프레임',`${R.T.toFixed(2)} s · ${R.N} 프레임`)}${tr('샘플링 주파수',`${R.fs.toFixed(2)} Hz (측정 가능 상한 ${(R.fs/2).toFixed(1)} Hz)`)}${tr('분석 대역',`${fmt(R.fLow)} ~ ${fmt(R.fHigh)} Hz`)}${tr('격자',`${g.cols}×${g.rows} (유효 ${nV}점)`)}${tr('스케일',R.cal?`${fmt(R.s)} mm/px (화면 폭 ${fmt(g.mmPerW)} mm)`:'미보정')}${tr('측정 방법','기준 프레임 대비 격자별 부화소 변위 추적(Lucas–Kanade) → FFT 대역통과 → 주파수 영역 미분(속도·가속도)')}</table>`;
+    h+=H('카메라 측정 조건')+`<table>${tr('입력',{camera:'스마트폰 카메라 실시간',file:'촬영 영상 파일 ('+esc(S.fileName||'')+')',demo:'합성 데모',loaded:'저장 데이터'}[g.source]||g.source)}${tr('영상 / 처리 해상도',`${g.vw}×${g.vh} / ${g.pw}×${g.ph} px`)}${tr('기록 길이 · 프레임',`${R.T.toFixed(2)} s · ${R.N} 프레임`)}${tr('샘플링 주파수',`${R.fs.toFixed(2)} Hz (측정 가능 상한 ${(R.fs/2).toFixed(1)} Hz)`)}${tr('분석 대역',`${fmt(R.fLow)} ~ ${fmt(R.fHigh)} Hz`)}${tr('격자',`${g.cols}×${g.rows} (유효 ${nV}점)`)}${tr('카메라 흔들림 제거',R.cam&&R.cam.nRef?`${R.cam.mode==='region'?'고정 기준 영역':'자동(전체 격자의 강건 추정)'} · 기준 칸 ${R.cam.nRef}개 · ${R.cam.sim?'평행이동+회전+확대':'평행이동'} · 제거량 p-p ${fmt(R.cam.pp)} ${units(R.cal).d}`:'적용 안 함')}${tr('스케일',R.cal?`${fmt(R.s)} mm/px (화면 폭 ${fmt(g.mmPerW)} mm)`:'미보정')}${tr('측정 방법','기준 프레임 대비 격자별 부화소 변위 추적(Lucas–Kanade) → FFT 대역통과 → 주파수 영역 미분(속도·가속도)')}</table>`;
     h+=H(`카메라 측정 결과 — 평가 지점 (${cellName(i)}${i===R.iMaxV?', 속도 최대점':''})`)+`<table>${rowsFor(i).map(r=>`<tr><th>${r[0]}</th><td>${r[1]} ${r[2]==='–'?'':r[2]}</td></tr>`).join('')}${tr('FFT 주요 피크 — 변위',peakText(i,'d'))}${tr('FFT 주요 피크 — 속도',peakText(i,'v'))}</table>`;
     h+=H('분포도(컨투어)와 진동 방향')+`<p>속도(RMS) 분포 — 화살표는 진동 주축 방향과 상대 크기</p><img src="${img}" alt="속도 컨투어"><p>변위 진폭(p-p) 분포</p><img src="${img2}" alt="변위 컨투어">`;
     h+=H('카메라 평가 지점 파형 및 스펙트럼')+png(cw)+png(cs)+png(cv)+png(cv2);
@@ -1080,7 +1136,8 @@ function buildReport(){
     lim.push('[카메라] 화면과 평행한 2차원 성분만 측정합니다. 촬영 방향(면외) 성분과 카메라 자체의 흔들림은 구분되지 않습니다.');
     lim.push(R.cal?`[카메라] 변위 분해능은 약 ${fmt(0.05*R.s)} mm(0.05 px 상당)로 추정되며, 이보다 작은 진폭은 신뢰할 수 없습니다. 스케일은 기준 길이 지정에 의한 것으로 원근·렌즈 왜곡 오차를 포함합니다.`:'[카메라] 스케일이 보정되지 않아 물리 단위 환산과 기준 판정을 수행하지 않았습니다.');
     if(R.jitter>0.15)lim.push(`[카메라] 프레임 간격 불균일이 ${(R.jitter*100).toFixed(0)}%로 커서 주파수·속도 값의 불확도가 큽니다.`);
-    if(g.stab)lim.push('[카메라] 손떨림 보정(전체 중앙값 차감)이 적용되었습니다. 화면 대부분이 함께 진동한 경우 실제 진폭이 과소평가될 수 있습니다.');
+    if(R.cam&&R.cam.nRef)lim.push(R.cam.mode==='region'?'[카메라] 지정한 고정 기준 영역의 움직임을 카메라 흔들림으로 보고 제거했습니다. 기준 영역 자체가 진동하면 그만큼 측정값이 왜곡되며, 결과는 기준 영역에 대한 상대 진동입니다.':'[카메라] 화면에서 다수를 차지하는 공통 움직임을 카메라 흔들림으로 보고 제거했습니다. 측정 대상이 화면의 절반 이상을 차지하면 실제 진동이 함께 제거되어 과소평가될 수 있습니다.');
+    else lim.push('[카메라] 카메라 흔들림 제거를 적용하지 않았습니다. 카메라가 완전히 고정되지 않았다면 그 흔들림이 측정값에 포함됩니다.');
     if(g.source==='demo')lim.push('<b>[카메라] 본 데이터는 프로그램 검증용 합성 데모이며 실측값이 아닙니다.</b>');}
   if(acc){const A=S.acc,ci=+$('accCh').value||0,ca=mk(900,300),cb=mk(900,300),cc=mk(900,300),cd=mk(900,300);drawAcc(ci,'a',ca,cb,palette(true),1.5);const dv=drawAcc(ci,'v',cc,cd,palette(true),1.5);
     let w=0;A.res.forEach((r,j)=>{if(r.vRms>A.res[w].vRms)w=j;});const r=A.res[w];
@@ -1104,14 +1161,22 @@ function reportDoc(){const css=[...document.styleSheets[0].cssRules].filter(r=>r
 function showTab(id){document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('act',t.id===id));document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('act',b.dataset.tab===id));
   if(id==='tAna')requestAnimationFrame(updCharts);if(id==='tAcc')requestAnimationFrame(showAccCharts);if(id==='tRep')requestAnimationFrame(showRisk);if(id==='tSave')refreshList();}
 $('tabs').onclick=e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.tab);};
-$('btnCam').onclick=startCamera;$('fileVideo').onchange=e=>{openVideoFile(e.target.files[0]);e.target.value='';};$('btnDemo').onclick=()=>runDemo(1);$('btnDemo2').onclick=()=>runDemo(2);
+$('btnCam').onclick=startCamera;$('fileVideo').onchange=e=>{openVideoFile(e.target.files[0]);e.target.value='';};$('btnDemo').onclick=()=>runDemo(1);$('btnDemo2').onclick=()=>runDemo(2);$('btnDemo3').onclick=()=>runDemo(3);
 $('btnRef').onclick=()=>{S.needRef=true;toast('기준 화면을 다시 잡았습니다.');};
 $('btnRec').onclick=()=>S.recording?stopRec():startRec();$('btnLive').onclick=backToLive;
 $('btnAnaFile').onclick=analyzeFile;$('btnCancel').onclick=()=>{S.cancel=true;};
 $('inpCols').onchange=$('selProc').onchange=()=>{if(S.view==='live'&&S.src&&!/^demo/.test(S.src)&&!S.recording){setupProc(S.vw,S.vh);}};
 $('inpTex').onchange=()=>{S.needRef=true;};
 for(const id of['rngAlpha','rngArrow','chkArrow','chkGrid','selQ'])$(id).oninput=()=>renderReview();
-$('chkStab').onchange=()=>{if(S.view==='review'&&S.rec){S.rec.stab=$('chkStab').checked;runAnalysis();}};
+function stabChanged(){const v=$('selStab').value;
+  if(v==='region'&&!S.stabRoi){askStabRegion();return;}
+  if(S.view==='review'&&S.rec){S.rec.stab=v==='off'?false:v;S.rec.stabRoi=S.stabRoi?Object.assign({},S.stabRoi):null;runAnalysis();}}
+function askStabRegion(){if(!S.src&&!S.rec){toast('먼저 카메라·영상을 여세요.');return;}setTap('stab','움직이지 않는 구조물(벽·기둥·지지대)의 모서리 두 점을 누르세요');}
+function setStabRegion(r){if(r.x1-r.x0<0.05||r.y1-r.y0<0.05){toast('영역이 너무 작습니다.');return;}S.stabRoi=r;$('selStab').value='region';
+  const g=grid();if(g.valid){g.pw=S.view==='review'&&S.rec?S.rec.pw:S.pw;g.ph=S.view==='review'&&S.rec?S.rec.ph:S.ph;const k=VL.stabMask(g,'region',r,VL.cellCenters(g)).count;
+    toast(k?`고정 기준 영역 지정: 추적 가능한 칸 ${k}개`:'이 영역에는 추적 가능한 칸이 없습니다. 무늬가 있는 곳으로 다시 지정하세요.',4000);}
+  stabChanged();if(S.view==='review')renderReview();}
+$('selStab').onchange=stabChanged;$('btnStabReg').onclick=askStabRegion;
 $('btnReana').onclick=$('inpFL').onchange=$('inpFH').onchange=()=>{if(S.rec)runAnalysis();};
 $('selSig').onchange=updCharts;
 $('rngT').oninput=()=>{S.k=+$('rngT').value;syncVideo();renderReview();updCharts();};
@@ -1128,7 +1193,7 @@ ov.addEventListener('pointerdown',e=>{
     if(S.taps.length===2){const [a,b]=S.taps,vw=S.view==='review'&&S.rec?S.rec.vw:S.vw,vh=S.view==='review'&&S.rec?S.rec.vh:S.vh;
       if(S.tapMode==='cal'){const frac=Math.hypot(a.x-b.x,(a.y-b.y)*vh/vw),L=+$('inpLen').value;   /* 두 점 거리(화면 폭 대비 비율) */
         if(frac>0.01&&L>0){S.calLine=[a,b];const w=L/frac;$('inpW').value=fmt(w,4);setTap(null);applyScale(w);S.calLine=[a,b];}else{toast('두 점이 너무 가깝습니다.');setTap(null);}}
-      else{const roi={x0:Math.min(a.x,b.x),y0:Math.min(a.y,b.y),x1:Math.max(a.x,b.x),y1:Math.max(a.y,b.y)};setTap(null);
+      else{const roi={x0:Math.min(a.x,b.x),y0:Math.min(a.y,b.y),x1:Math.max(a.x,b.x),y1:Math.max(a.y,b.y)},md=S.tapMode;setTap(null);if(md==='stab'){setStabRegion(roi);return;}
         if(roi.x1-roi.x0>0.08&&roi.y1-roi.y0>0.08){S.roi=roi;buildTracker();}else toast('영역이 너무 작습니다.');}}
     if(S.view==='review')renderReview();return;}
   if(!g.cols||!g.valid)return;const cx=Math.floor((x-g.roi.x0)/(g.roi.x1-g.roi.x0)*g.cols),cy=Math.floor((y-g.roi.y0)/(g.roi.y1-g.roi.y0)*g.rows);
